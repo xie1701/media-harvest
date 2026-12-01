@@ -13,7 +13,8 @@ if (!cfg.baseToken || !cfg.tableId) {
 }
 const rec = JSON.parse(fs.readFileSync(file, 'utf8'));
 const payload = rec.create_records ? rec : { create_records: [rec] };
-const tmp = path.join(process.env.TMPDIR || '/tmp', `rec-${Date.now()}.json`);
+// macOS 的 TMPDIR 在 /var/folders/… 下，lark-cli 只允许 cwd、/tmp、~/files，所以写死 /tmp
+const tmp = path.join(fs.existsSync('/tmp') ? '/tmp' : (process.env.TMPDIR || '.'), `rec-${Date.now()}.json`);
 fs.writeFileSync(tmp, JSON.stringify(payload, null, 1));
 const out = execFileSync('lark-cli', ['base', '+record-batch-create',
   '--base-token', cfg.baseToken, '--table-id', cfg.tableId, '--json', `@${tmp}`, '--as', 'user'], { encoding: 'utf8' });

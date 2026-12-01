@@ -1,6 +1,6 @@
 {
   "name": "media-harvest",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "description": "Capture Douyin / Xiaohongshu / WeChat Channels posts — metadata, media, transcript, comments — into a Feishu Bitable, with an AI-agent-readable breakdown layer.",
   "type": "module",
   "license": "MIT",
