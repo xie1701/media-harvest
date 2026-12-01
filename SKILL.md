@@ -3,7 +3,7 @@ name: media-harvest
 display_name: 素材采集 · 爆款拆解
 description: 用户发来抖音／小红书／视频号分享链接时使用。抓元数据、原片、图片、逐字稿、评论，落本地（按标题命名），写进飞书多维表格，并产出一层「拆解」：钩子、结构、可复用度。Use when the user pastes a Douyin / Xiaohongshu / WeChat Channels share link or asks to bookmark and analyse a video post.
 category: productivity
-version: 1.1.0
+version: 1.2.0
 ---
 
 # 素材采集 · 爆款拆解
@@ -60,7 +60,14 @@ node scripts/fix_transcript.mjs tr.txt --title "<视频标题>"
 
 耗时参考：33 分钟片 ≈ 2 分钟，14 分钟 ≈ 42 秒，1 分钟 ≈ 5 秒（M 系列 Mac）。
 
-**第二步是硬要求，不是可选。** whisper 出来的东西直接用会出笑话：拘棋→曲奇、挂尔→挂耳、反现→返现、石锈钢→实心钢。`fix_transcript.mjs` 逐块交给模型，只允许纠正，不许润色——模型返回的字数偏离原文超过 ±15% 或换行数变化过大，整块作废重试，两次都不对就标 `failed` 并在报告里点名。
+**第二步是硬要求，不是可选。** whisper 出来的东西直接用会出笑话：拘棋→曲奇、挂尔→挂耳、反现→返现、石锈钢→不锈钢、食材→石材、拼接风→拼接缝。
+
+`fix_transcript.mjs` 有两种模式，自动选：
+
+- **逐行模式**（转写一行一句的口语碎片，最常见）：把带行号的原文分批交给模型，模型**只能按行号报改动**，返回 `{changes:[{i, text, why}]}`。它碰不到结构——行数、行序、其余行全部原样。改后的行还要过长度闸（±50% 之外直接拒绝）。
+- **整段模式**（没有换行的长段落）：整块返回，字数偏离 ±15% 或行数变化，整块作废重试。
+
+两次都不对的，标 `failed` 在报告里点名，不许悄悄放过。
 
 后端按顺序自动挑：`DEEPSEEK_API_KEY` → `LLM_BASE_URL`+`LLM_API_KEY`（任何 OpenAI 兼容端点，含本地 Ollama）→ `ARK_API_KEY`（火山方舟）。都没有也能干：
 
@@ -70,7 +77,9 @@ node scripts/fix_transcript.mjs tr.txt --dry      # 切块，每块一个 txt
 node scripts/fix_transcript.mjs tr.txt --apply .fix-chunks/manifest-results.json
 ```
 
-产出：`tr.fixed.txt`（校正稿，入库用这份）+ `tr.corrections.json`（每一处改动、为什么改、哪块失败）。原始 `tr.txt` 保留不动。
+产出：`tr.fixed.txt`（校正稿，入库用这份）+ `tr.corrections.json`（每一处改动、行号、为什么改、哪块失败）。原始 `tr.txt` 保留不动。
+
+交付时把**改动了几行、改了什么**说出来；一句"已纠错"不算交付。
 
 ## 四、写进飞书
 
