@@ -24,15 +24,20 @@ node scripts/login_xhs.mjs
 
 一个反直觉的点：小红书给**匿名访客也发 `web_session` cookie**。看到这个 cookie 就判定登录成功，会让你以为登进去了，实际正文一个字都抓不到。必须看 userId。
 
-## 视频号（走第三方 skill）
+## 视频号（要元宝登录态）
 
-视频号的视频直链要用腾讯元宝的登录态去换临时令牌。这条链路由 skill `shipinhao-batch-save`（作者：潘一路）实现，本仓库不重复造轮子：
+视频号的视频直链被强鉴权保护，网页端自己是这么拿的：先向腾讯元宝换一个临时令牌，再拿令牌去调视频号的预览接口。换令牌要一份元宝登录态，也就是你本人的账号——这就是这一步唯一的前置条件。
 
-1. 在 Cola 技能市场搜索「视频号批量存」安装；或把它克隆到 `~/.cola/resources/skills/shipinhao-batch-save`
-2. 首次使用：`cd <该 skill>/ && python3 scripts/wxvideo.py login`（扫元宝的码）
-3. 之后用 `bash scripts/sph.sh "https://weixin.qq.com/sph/xxxx"`
+```sh
+node scripts/sph.mjs login        # 打开浏览器，微信扫码登元宝，命令行自动结束
+node scripts/sph.mjs "https://weixin.qq.com/sph/xxxx"
+```
 
-视频号**没有公开评论接口**，评论字段一律写"未采集"。这是平台限制，不是没做。
+登录态存在 `~/.media-harvest/yuanbao-cookie.json`（`chmod 600`，已被 `.gitignore` 排除）。判定标准是 cookie 里出现 `hy_user` 与 `hy_token`，并且**真的能换到令牌**才算成功——只看到 cookie 不算。
+
+解析与下载全在本仓库的 `scripts/sph.mjs` 里，不依赖任何第三方技能；下载下来的是未加密 MP4，直链签名过期就重跑一次（报 `DOWNLOAD_FAILED` 或者下成空文件都是这个原因）。
+
+视频号**没有公开评论接口**，评论字段一律写"未采集"。这是平台限制，不是没做。互动数（赞/评/藏/转）来自页面的 `*Fmt` 字段，可能已经是四舍五入过的值。
 
 ## 登录态过期了怎么办
 

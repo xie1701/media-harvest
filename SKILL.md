@@ -3,7 +3,7 @@ name: media-harvest
 display_name: 素材采集 · 爆款拆解
 description: 用户发来抖音／小红书／视频号分享链接时使用。抓元数据、原片、图片、逐字稿、评论，落本地（按标题命名），写进飞书多维表格，并产出一层「拆解」：钩子、结构、可复用度。Use when the user pastes a Douyin / Xiaohongshu / WeChat Channels share link or asks to bookmark and analyse a video post.
 category: productivity
-version: 1.0.0
+version: 1.1.0
 ---
 
 # 素材采集 · 爆款拆解
@@ -40,22 +40,37 @@ node scripts/dy.mjs "<分享文本或短链>"
 # 小红书：视频笔记下 mp4；图文笔记下 images/01.jpg…
 node scripts/xhs.mjs "<分享文本或短链>"
 
-# 视频号（依赖第三方 skill shipinhao-batch-save，见 docs/accounts.md）
-bash scripts/sph.sh "<https://weixin.qq.com/sph/...>"
+# 视频号：先一次性登录元宝，然后同一条命令
+node scripts/sph.mjs login                              # 只做一次
+node scripts/sph.mjs "<https://weixin.qq.com/sph/...>"
 ```
 
 不传输出目录时，脚本按 **标题** 自动建目录（去话题标签、emoji、标点，超 40 字截断）。不要用 ID 命名——半年后没人记得住那串数字。
 
-## 三、转写
+## 三、转写（两步，不许只做第一步）
 
 ```sh
+# ① 本地 whisper
 ffmpeg -v error -y -i video.mp4 -vn -ac 1 -ar 16000 audio.wav
 whisper-cli -m ~/.cache/whisper/ggml-large-v3-turbo-q5_0.bin -f audio.wav -l zh -t 8 -otxt -of tr
+
+# ② 大模型语义纠错（同音字 / 专名 / 断句），自动挑后端
+node scripts/fix_transcript.mjs tr.txt --title "<视频标题>"
 ```
 
 耗时参考：33 分钟片 ≈ 2 分钟，14 分钟 ≈ 42 秒，1 分钟 ≈ 5 秒（M 系列 Mac）。
 
-**对话体、方言、专业术语一定要人工过一遍。** 实测过的同音错字：拘棋→曲奇、挂尔→挂耳、反现→返现、石锈钢→实心钢。错字写进该条记录的「备注」，不许假装转写是干净的。
+**第二步是硬要求，不是可选。** whisper 出来的东西直接用会出笑话：拘棋→曲奇、挂尔→挂耳、反现→返现、石锈钢→实心钢。`fix_transcript.mjs` 逐块交给模型，只允许纠正，不许润色——模型返回的字数偏离原文超过 ±15% 或换行数变化过大，整块作废重试，两次都不对就标 `failed` 并在报告里点名。
+
+后端按顺序自动挑：`DEEPSEEK_API_KEY` → `LLM_BASE_URL`+`LLM_API_KEY`（任何 OpenAI 兼容端点，含本地 Ollama）→ `ARK_API_KEY`（火山方舟）。都没有也能干：
+
+```sh
+node scripts/fix_transcript.mjs tr.txt --dry      # 切块，每块一个 txt
+# Agent 或人工逐块改，写回 <id>.json
+node scripts/fix_transcript.mjs tr.txt --apply .fix-chunks/manifest-results.json
+```
+
+产出：`tr.fixed.txt`（校正稿，入库用这份）+ `tr.corrections.json`（每一处改动、为什么改、哪块失败）。原始 `tr.txt` 保留不动。
 
 ## 四、写进飞书
 
@@ -85,7 +100,7 @@ whisper-cli -m ~/.cache/whisper/ggml-large-v3-turbo-q5_0.bin -f audio.wav -l zh 
 ## 六、已知边界（照实写进备注）
 
 - **抖音评论**：未登录只给 15 条；登录后主评论可抓全（接口 `has_more=0`），差额是二级回复，默认不展开。
-- **视频号**：无公开评论接口，评论字段写"未采集"。
+- **视频号**：无公开评论接口，评论字段写"未采集"；互动数来自 `*Fmt` 字符串，可能已四舍五入。
 - **小红书**：图文笔记 `type=normal`，`imageList` 全量下载；评论默认只加载首屏。
 - **登录态会过期**：抓不到正文时先跑 `login_dy.mjs` / `login_xhs.mjs`。
   **登录判定必须是硬信号**：抖音看 `sessionid` cookie，小红书看 `window.__INITIAL_STATE__` 里出现 userId 且连续两次确认。不要用页面文字匹配——这个坑踩过三次。

@@ -3,3 +3,7 @@ config.json
 *.log
 .DS_Store
 media/
+.fix-chunks/
+*.fixed.txt
+*.corrections.json
+*.part

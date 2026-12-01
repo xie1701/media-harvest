@@ -1,21 +1,26 @@
 {
   "name": "media-harvest",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Capture Douyin / Xiaohongshu / WeChat Channels posts — metadata, media, transcript, comments — into a Feishu Bitable, with an AI-agent-readable breakdown layer.",
   "type": "module",
   "license": "MIT",
   "bin": {
     "harvest-douyin": "scripts/dy.mjs",
-    "harvest-xhs": "scripts/xhs.mjs"
+    "harvest-xhs": "scripts/xhs.mjs",
+    "harvest-sph": "scripts/sph.mjs"
   },
   "scripts": {
     "doctor": "node scripts/doctor.mjs",
     "login:douyin": "node scripts/login_dy.mjs",
     "login:xhs": "node scripts/login_xhs.mjs",
-    "setup:feishu": "node scripts/create_base.mjs"
+    "setup:feishu": "node scripts/create_base.mjs",
+    "login:sph": "node scripts/sph.mjs login",
+    "fix": "node scripts/fix_transcript.mjs"
   },
   "dependencies": {
     "playwright": "^1.56.0"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }
