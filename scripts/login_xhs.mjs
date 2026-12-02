@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import { PW_OPTS, PROFILE } from './paths.mjs';
+import { saveCookies } from './lib/session.mjs';
 const ctx = await chromium.launchPersistentContext(PROFILE, {
   ...PW_OPTS, headless: false,
   args: ['--disable-blink-features=AutomationControlled', '--window-position=60,60'],
@@ -25,5 +26,8 @@ while (Date.now() < deadline) {
   if (!u.includes('/login') && logged) { streak++; if (streak >= 2) { ok = true; console.log('LOGIN_OK:', logged); break; } }
   else streak = 0;
 }
-if (!ok) console.log('LOGIN_TIMEOUT');
+if (ok) {
+  const saved = await saveCookies(ctx, '小红书');
+  console.log(`COOKIE_SAVED ${saved.count} 条 -> ${saved.file}`);
+} else console.log('LOGIN_TIMEOUT');
 await ctx.close();

@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import { PW_OPTS, PROFILE, MEDIA_ROOT } from './paths.mjs';
 import { slug } from './slug.mjs';
+import { applyCookies } from './lib/session.mjs';
 const input = process.argv[2];
 const outdirArg = process.argv[3] || null;
 const m = input.match(/https?:\/\/[^\s，。]+/g) || [];
@@ -14,6 +15,7 @@ const ctx = await chromium.launchPersistentContext(PROFILE, {
   userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
   viewport: { width: 1280, height: 1000 }, locale: 'zh-CN',
 });
+await applyCookies(ctx, '小红书');
 const page = await ctx.newPage();
 const apis = []; let noteApi = null; const comments = []; const media = [];
 page.on('response', async (r) => {
@@ -58,7 +60,7 @@ const out = {
   ip: n?.ipLocation,
   interact: n?.interactInfo || n?.interact_info,
   tags: n?.tagList?.map(t=>t.name) || (n?.desc||'').match(/#[^\s\[]+/g) || [],
-  video: n?.video?.media?.stream?.h264?.[0]?.masterUrl || n?.video?.consumer?.originVideoKey || st.videoSrc,
+  video: (media.find(u => /^https?:\/\/.*\.mp4/.test(u)) || n?.video?.media?.stream?.h264?.[0]?.masterUrl || n?.video?.consumer?.originVideoKey || (String(st.videoSrc || '').startsWith('http') ? st.videoSrc : null)),
   images: (n?.imageList || []).map((im, i) => ({
     i,
     url: im?.urlDefault || im?.urlPre || (im?.infoList || []).map(x=>x.url).filter(Boolean).pop(),

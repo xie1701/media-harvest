@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import { PW_OPTS, PROFILE, MEDIA_ROOT } from './paths.mjs';
 import { slug } from './slug.mjs';
+import { applyCookies } from './lib/session.mjs';
 const input = process.argv[2];
 const outdirArg = process.argv[3] || null;
 
@@ -16,6 +17,7 @@ const ctx = await chromium.launchPersistentContext(PROFILE, {
   userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
   viewport: { width: 1280, height: 1000 }, locale: 'zh-CN',
 });
+await applyCookies(ctx, '抖音');
 const page = await ctx.newPage();
 
 let detail = null; const comments = [];

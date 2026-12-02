@@ -1,6 +1,7 @@
 // 抖音登录：判定标准 = 出现 sessionid 这个 cookie（只有真登录才有）
 import { chromium } from 'playwright';
 import { PW_OPTS, PROFILE } from './paths.mjs';
+import { saveCookies } from './lib/session.mjs';
 const ctx = await chromium.launchPersistentContext(PROFILE, {
   ...PW_OPTS, headless: false,
   args: ['--disable-blink-features=AutomationControlled', '--window-position=60,60'],
@@ -24,6 +25,9 @@ while (Date.now() < deadline) {
   const s = c.find(x => x.name === 'sessionid' && x.value && x.value.length > 8);
   if (s) { ok = true; sid = s.value.slice(0, 6) + '…'; break; }
 }
-console.log(ok ? `LOGIN_OK sessionid=${sid}` : 'LOGIN_TIMEOUT');
+if (ok) {
+  const saved = await saveCookies(ctx, '抖音');
+  console.log(`LOGIN_OK sessionid=${sid} cookie已存 ${saved.count} 条 -> ${saved.file}`);
+} else console.log('LOGIN_TIMEOUT');
 await page.waitForTimeout(1500);
 await ctx.close();
