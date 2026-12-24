@@ -3,7 +3,7 @@ name: media-harvest
 display_name: 素材采集 · 爆款拆解
 description: 用户发来抖音／小红书／视频号分享链接时使用。抓元数据、原片、图片、逐字稿、评论，落本地（按标题命名），写进飞书多维表格，并产出一层「拆解」：钩子、结构、可复用度。Use when the user pastes a Douyin / Xiaohongshu / WeChat Channels share link or asks to bookmark and analyse a video post.
 category: productivity
-version: 1.3.0
+version: 1.4.0
 ---
 
 # 素材采集 · 爆款拆解
@@ -18,7 +18,7 @@ version: 1.3.0
 node scripts/doctor.mjs      # 缺什么、怎么补，一眼看完
 ```
 
-依赖：Node 18+、`ffmpeg`、`whisper-cli`（+ `ggml-large-v3-turbo-q5_0.bin` 模型）、`lark-cli`、Playwright。
+依赖：Node 18+、`ffmpeg`、`whisper-cli`（+ `ggml-large-v3-turbo-q5_0.bin` 模型）、`lark-cli`、Playwright；**网页操作另走 ego-browser**（装法与用法见第九节和 [docs/ego-browser.md](docs/ego-browser.md)）。
 
 安装：
 
@@ -164,6 +164,63 @@ node scripts/daily_digest.mjs [--hours 24]
 
 写进 `media/../汇总/YYYY-MM-DD-24小时选题汇总.md`，同时打印全文——定时任务直接把它发给用户即可。
 
-## 九、合规
+## 九、网页操作：ego-browser
+
+**凡是要开网页、点按钮、翻评论、截图、抓页面数据的，一律走 ego-browser（ego lite），不要另起 headless 浏览器。**
+
+### 装（一次性）
+
+前置：macOS，或 Windows 10+；官网 https://lite.ego.app/ 。脚本在 ego-browser Skill 目录的 `scripts/` 下。
+
+macOS：
+
+```sh
+sh <ego-browser Skill 目录>/scripts/install.sh
+```
+
+装完打开 ego lite，在 app 里完成首次 onboarding（可选用 Chrome 导入数据）。onboarding 会把 `ego-browser` 命令登记到 PATH（一般在 `~/.local/bin`）。
+
+Windows：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "<ego-browser Skill 目录>\scripts\install.ps1"
+```
+
+会弹 UAC 权限窗（ego Installer，CITRO LABS），让用户点「是」；脚本可能跑几分钟。
+
+确认三行：
+
+```sh
+command -v ego-browser
+ego-browser nodejs -e "console.log('ego-browser ready')"
+ego-browser skill
+```
+
+`ego-browser skill` 打印的是与当版匹配的完整用法，**以它为准**。它报 `Unknown command: skill` 就先 `ego-browser upgrade`。
+
+### 用（每一轮是一段 `ego-browser nodejs` 脚本）
+
+```sh
+ego-browser nodejs <<'EOF'
+const task = await createTaskSpace("douyin harvest");
+const page = task.page("p1");
+await page.goto("https://www.douyin.com/video/7722580062742007080");
+console.log(await page.snapshot());
+EOF
+```
+
+- 下一轮用 `useTaskSpace("douyin harvest")` 找回同一个空间和 page；变量不跨轮保留。
+- 找元素先 `page.snapshot()` 拿 ref（`@21`、`loc=role:…`、css），页面变了重新 snapshot。
+- 取数据：`page.evaluate(fn, arg)` 在页面里跑 JS，`page.fetch(url)` 带着页面 cookie 调接口；下载用 `page.fetch(url, { saveAs: "/abs/path" })`。
+- 等结果用 `waitForURL()` / `waitForSelector()` / `waitForFunction()`，不猜选择器、不 sleep。
+- 要用户扫码/登录：`await task.handOff()` 交回控制权，完事 `takeOverTaskSpace(name)`。
+- 一轮收工 `await task.finish({ keep: [] })`；查 API 在脚本里调 `help("page.click")`。
+- 对话被压缩/摘要之后，重跑一次 `ego-browser skill`。
+- 不要 `import playwright`；标 `(user)` 的标签页不要关。
+
+抖音常用的三个接口、视频直链怎么挑，见 [docs/ego-browser.md](docs/ego-browser.md) 第三节。
+本仓库 `scripts/*.mjs` 的批量抓取仍用它们自己的 Playwright profile（`~/.media-harvest/browser-profile`），两边登录态不互读。
+
+## 十、合规
 
 只采集**你自己有权保存**的内容。产物仅供个人研究与创作参考，不得二次发布他人作品；平台条款与当地法律优先于本工具的任何便利。

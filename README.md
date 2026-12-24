@@ -45,7 +45,7 @@ SKILL.md 就是入口，Agent 读它就会干活。
 
 | # | 要做什么 | 为什么 | 花多久 |
 |---|---|---|---|
-| 1 | 装依赖：Node、ffmpeg、whisper-cli、lark-cli | 抓取、转写、写表 | 5 分钟 |
+| 1 | 装依赖：Node、ffmpeg、whisper-cli、lark-cli、ego lite | 抓取、转写、写表、网页操作 | 5 分钟 |
 | 2 | **飞书授权**：不是填 API Key，是走一次 OAuth 扫码/点击 | 建表要用户身份，机器人身份没这个权限 | 1 分钟 |
 | 3 | **抖音扫码登录**（仅当你要评论） | 不登录只能看 15 条评论 | 30 秒 |
 | 4 | **小红书扫码登录** | 未登录直接跳登录页，正文都看不到 | 30 秒 |
@@ -57,6 +57,16 @@ SKILL.md 就是入口，Agent 读它就会干活。
 ---
 
 想改路径：`MEDIA_HARVEST_HOME`（配置与登录态）、`MEDIA_HARVEST_MEDIA`（素材根目录）。
+
+---
+
+## 网页操作走 ego-browser
+
+开网页、点按钮、翻评论、截图、抓页面数据这类操作，一律走 **ego-browser（ego lite）**，它跑在你自己的桌面浏览器里、带着你的登录态。
+
+装它只要一条脚本（macOS `sh <ego-browser Skill 目录>/scripts/install.sh`，Windows `install.ps1`），然后在 app 里过一次 onboarding；用的时候每一轮是一段 `ego-browser nodejs` 脚本（`createTaskSpace` → `page.goto` → `page.snapshot()` / `page.evaluate()`；用户要扫码时 `task.handOff()`）。
+
+装法、用法和抖音那几个接口的调法都在 [docs/ego-browser.md](docs/ego-browser.md)。
 
 ## 装好之后怎么用
 
